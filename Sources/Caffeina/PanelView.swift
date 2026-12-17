@@ -263,7 +263,7 @@ private struct AgentsCard: View {
             .accessibilityAddTraits(on ? .isSelected : [])
 
             if on && !agents.isEmpty {
-                HStack(spacing: 6) {
+                Flow(spacing: 6) {
                     ForEach(agents, id: \.self) { name in
                         AgentPill(name: name, busy: c.busyAgents.contains(name))
                     }
@@ -286,6 +286,45 @@ private struct AgentsCard: View {
     }
 }
 
+private struct Flow: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = rows(subviews, width: proposal.width ?? .infinity)
+        let width = rows.map { $0.width }.max() ?? 0
+        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in rows(subviews, width: bounds.width) {
+            var x = bounds.minX
+            for i in row.items {
+                let size = subviews[i].sizeThatFits(.unspecified)
+                subviews[i].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private func rows(_ subviews: Subviews, width: CGFloat) -> [(items: [Int], width: CGFloat, height: CGFloat)] {
+        var rows: [(items: [Int], width: CGFloat, height: CGFloat)] = []
+        for i in subviews.indices {
+            let size = subviews[i].sizeThatFits(.unspecified)
+            if let last = rows.last, last.width + spacing + size.width <= width {
+                rows[rows.count - 1].items.append(i)
+                rows[rows.count - 1].width += spacing + size.width
+                rows[rows.count - 1].height = max(last.height, size.height)
+            } else {
+                rows.append(([i], size.width, size.height))
+            }
+        }
+        return rows
+    }
+}
+
 private struct AgentPill: View {
     let name: String
     let busy: Bool
@@ -296,7 +335,7 @@ private struct AgentPill: View {
                 .font(.system(size: 6))
                 .foregroundStyle(busy ? Color.ink : .secondary.opacity(0.5))
                 .symbolEffect(.pulse, options: .repeating, isActive: busy)
-            Text(name).font(.system(size: 11, weight: .medium, design: .monospaced))
+            Text(name).font(.system(size: 11, weight: .medium, design: .monospaced)).lineLimit(1).fixedSize()
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
