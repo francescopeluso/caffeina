@@ -5,7 +5,7 @@ Native macOS menu bar app (Swift 6.2, SwiftUI `MenuBarExtra` window with macOS 2
 ## Build
 
 - `swift build` — compile check. Must stay free of errors and warnings under Swift 6 strict concurrency.
-- `./scripts/build.sh` — release `build/Caffeina.app`, ad-hoc signed. `--dmg` also packs `build/Caffeina.dmg` (app + Applications link for drag-to-install).
+- `./scripts/build.sh` — release `build/Caffeina.app`, universal (arm64 + x86_64), ad-hoc signed. `--dmg` also packs `build/Caffeina.dmg` (app + Applications link for drag-to-install).
 - `.github/workflows/release.yml` — every push to `main` builds the DMG on a macOS 26 runner and publishes it as a GitHub release tagged `v1.0.<run number>`.
 - Verify behaviour with the CLI against the running app (`build/Caffeina.app/Contents/MacOS/Caffeina status`) and `pmset -g assertions | grep '(Caffeina)'`.
 - There is no Xcode project and no test target. Do not add one unless asked.

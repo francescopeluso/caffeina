@@ -5,8 +5,8 @@ cd "$(dirname "$0")/.."
 VERSION="${VERSION:-1.0.0}"
 APP="build/Caffeina.app"
 
-swift build -c release
-BIN="$(swift build -c release --show-bin-path)/Caffeina"
+swift build -c release --arch arm64 --arch x86_64
+BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Caffeina"
 
 mkdir -p build/icon
 xcrun actool assets/Caffeina.icon --compile build/icon --platform macosx \
