@@ -120,10 +120,20 @@ h1 {
 .why h2 { font-size: 19px; font-weight: 600; letter-spacing: -0.015em; margin-bottom: 8px; }
 .why p { color: var(--muted); font-size: 16px; max-width: 34ch; }
 
+.versus { margin-top: clamp(80px, 12vh, 136px); }
+.versus h2, .versus h2 { text-align: center; margin-bottom: 36px; }
+.versus dl { max-width: 760px; margin-inline: auto; }
+.versus .row {
+  display: grid; grid-template-columns: 220px 1fr; gap: 8px 32px;
+  padding-block: 22px; border-top: 1px solid var(--hair);
+}
+.versus .row:last-child { border-bottom: 1px solid var(--hair); }
+.versus dt { font-weight: 600; letter-spacing: -0.01em; }
+.versus dd { margin: 0; color: var(--muted); }
+.versus dd strong { color: var(--ink); font-weight: 500; }
 .install {
   margin-top: clamp(64px, 10vh, 112px); text-align: center;
 }
-.install h2 { font: 600 clamp(28px, 4vw, 40px)/1.1 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; letter-spacing: -0.03em; }
 .install p { color: var(--muted); max-width: 46ch; margin: 14px auto 0; text-wrap: balance; }
 .snippet {
   margin: 22px auto 0; display: flex; align-items: center; gap: 14px;
@@ -159,6 +169,7 @@ footer a:hover { text-decoration: underline; }
 }
 @media (max-width: 760px) {
   .why { grid-template-columns: 1fr; gap: 28px; }
+  .versus .row { grid-template-columns: 1fr; }
   footer { grid-template-columns: 1fr; }
   footer ul { text-align: left; }
 }
@@ -207,6 +218,24 @@ footer a:hover { text-decoration: underline; }
       </div>
     </section>
 
+    <section class="versus" aria-labelledby="versus-title">
+      <h2 id="versus-title">Why not just use…</h2>
+      <dl>
+        <div class="row">
+          <dt><code>caffeinate</code> in a terminal</dt>
+          <dd>It ties up a tab, shows no state, and runs until you remember to kill it. <strong>Caffeina is one click, always visible, and ends on its own.</strong></dd>
+        </div>
+        <div class="row">
+          <dt>Energy settings</dt>
+          <dd>A global change you have to undo by hand, and until you do your Mac never sleeps. <strong>Caffeina is temporary by design and never touches your settings.</strong></dd>
+        </div>
+        <div class="row">
+          <dt>Other keep-awake apps</dt>
+          <dd>Timers and “while an app is open” triggers keep your Mac up while your agent sits idle at a prompt. <strong>Caffeina watches whether your agents are actually working, and lets go two minutes after they stop.</strong></dd>
+        </div>
+      </dl>
+    </section>
+
     <section class="install">
       <h2>Drag it into Applications.</h2>
       <p>Caffeina isn't notarized yet. On first launch, allow it in System Settings → Privacy &amp; Security, or clear the quarantine flag:</p>
@@ -219,7 +248,7 @@ footer a:hover { text-decoration: underline; }
 
   <footer>
     <img src="/assets/favicon.png" alt="">
-    <p>A personal side project, not affiliated with Apple.</p>
+    <p>A personal side project,<br>not affiliated with Apple Inc.</p>
     <ul>
       <li><a href="https://github.com/francescopeluso/caffeina">Source on GitHub</a></li>
       <li><a href="https://github.com/francescopeluso/caffeina/blob/main/LICENSE">MIT License</a></li>
