@@ -9,6 +9,12 @@
 
 ---
 
+<p align="center">
+  <img src="assets/screenshot-light.png" width="328" alt="Caffeina panel in light mode, awake with a 30 minute timer">
+  &nbsp;
+  <img src="assets/screenshot-dark.png" width="328" alt="Caffeina panel in dark mode, awake with a 30 minute timer">
+</p>
+
 Caffeina replaces `caffeinate -di` with one click. Keep the display on indefinitely, for a set time, or until Claude Code, Codex, opencode and friends finish their work.
 
 - **Toggle** from the menu bar or anywhere with **⌃⌥⌘C**
