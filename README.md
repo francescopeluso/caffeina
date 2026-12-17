@@ -15,13 +15,26 @@
   <img src="assets/screenshot-dark.png" width="328" alt="Caffeina panel in dark mode, awake with a 30 minute timer">
 </p>
 
-Caffeina replaces `caffeinate -di` with one click. Keep the display on indefinitely, for a set time, or until Claude Code, Codex, opencode and friends finish their work.
+Caffeina replaces `caffeinate -di` with one click. Keep the display on indefinitely, for a set time, or until Claude Code, Codex, Antigravity, opencode, pi and friends finish their work.
 
 - **Toggle** from the menu bar or anywhere with **⌃⌥⌘C**
 - **Timers:** 15m, 30m, 1h, 2h, 4h, plus +15
 - **Until agents finish:** watches coding agents and lets your Mac sleep two minutes after they go quiet
 - **Automation:** stay awake on the power adapter or while chosen apps are open
 - **`caffeina` command** for scripts and agent hooks
+
+## Supported agents
+
+| Agent | Process watch | Hooks |
+| --- | :---: | :---: |
+| Claude Code | ✓ | ✓ |
+| Codex | ✓ | ✓ |
+| Antigravity (app, IDE, `agy`) | ✓ | ✓ |
+| opencode | ✓ | ✓ |
+| pi | ✓ | ✓ |
+| Gemini CLI, Cursor CLI, Aider, Amp, Goose, Crush, Qwen Code, Droid | ✓ | |
+
+Process watch works with no setup. Hooks give exact start and stop timing, see [Agent hooks](#agent-hooks). Any other agent can be added by process name in **Settings → Agents**.
 
 ## Why Caffeina
 
@@ -78,6 +91,43 @@ caffeina release <tag|all>
 ```toml
 notify = ["caffeina", "release", "codex"]
 ```
+
+**Antigravity** app, IDE and `agy` CLI (`~/.gemini/config/hooks.json`). Apps opened from the Dock don't see `/usr/local/bin`, so this one calls the app binary directly:
+
+```json
+{
+  "caffeina": {
+    "PreInvocation": [{ "type": "command", "command": "/Applications/Caffeina.app/Contents/MacOS/Caffeina hold antigravity" }],
+    "Stop": [{ "type": "command", "command": "/Applications/Caffeina.app/Contents/MacOS/Caffeina release antigravity; echo '{\"decision\":\"stop\"}'" }]
+  }
+}
+```
+
+**opencode** (`~/.config/opencode/plugins/caffeina.js`):
+
+```js
+export const Caffeina = async ({ $ }) => ({
+  event: async ({ event }) => {
+    if (event.type === "session.status" && event.properties.status.type === "busy") await $`caffeina hold opencode`.quiet().nothrow()
+    if (event.type === "session.idle") await $`caffeina release opencode`.quiet().nothrow()
+  },
+  "tool.execute.before": async () => { await $`caffeina hold opencode`.quiet().nothrow() },
+})
+```
+
+**pi** (`~/.pi/agent/extensions/caffeina.js`):
+
+```js
+import { execFile } from "node:child_process"
+const run = (cmd) => { execFile("caffeina", [cmd, "pi"], () => {}) }
+export default function (pi) {
+  pi.on("agent_start", () => { run("hold") })
+  pi.on("tool_call", () => { run("hold") })
+  pi.on("agent_settled", () => { run("release") })
+}
+```
+
+Antigravity is matched by its agent process (`language_server`) and `agy`, not by the editor window, so typing in the IDE doesn't count as work.
 
 Holds expire after 60 minutes unless refreshed, so a crashed agent never keeps your Mac up all night.
 

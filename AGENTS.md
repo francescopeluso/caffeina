@@ -18,7 +18,7 @@ Native macOS menu bar app (Swift 6.2, SwiftUI `MenuBarExtra` window with macOS 2
 | `PanelView.swift` | the menu bar panel: palette, `Iridescence` rim, hero with `CupMark` and the neutral time bar, duration chips, agents card, option tiles, footer |
 | `Caffeine.swift` | the single `@MainActor @Observable` model: session, holds, auto rules, timer, persistence (`UserDefaults`) |
 | `Assertion.swift` | IOKit power assertions (display + system, or system only) |
-| `AgentWatch.swift` | `libproc`/`sysctl` scan: finds agent processes by argv basename, sums CPU over each agent's process tree |
+| `AgentWatch.swift` | `libproc`/`sysctl` scan: finds agent processes by argv basename (or an `aliases` entry: Antigravity is its `language_server` and `agy`, never the Electron app), sums CPU over each agent's process tree. New `defaultNames` are merged into saved lists once, via `agentDefaultsSeen` |
 | `CLI.swift` | command parsing on both sides; distributed notifications `app.caffeina.Caffeina.command` / `.reply` |
 | `Hotkey.swift` | Carbon global hotkey ⌃⌥⌘C |
 | `Bean.swift` | the bean template image for the status item, drawn at any fill level |

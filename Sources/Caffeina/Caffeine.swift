@@ -64,7 +64,10 @@ final class Caffeine {
         autoApps = defaults.stringArray(forKey: "autoApps") ?? []
         showCountdown = defaults.bool(forKey: "showCountdown")
         hotkeyEnabled = defaults.bool(forKey: "hotkeyEnabled")
-        let names = defaults.stringArray(forKey: "agentNames") ?? AgentWatch.defaultNames
+        let seen = Set(defaults.stringArray(forKey: "agentDefaultsSeen") ?? [])
+        var names = defaults.stringArray(forKey: "agentNames") ?? AgentWatch.defaultNames
+        names += AgentWatch.defaultNames.filter { !seen.contains($0) && !names.contains($0) }
+        defaults.set(AgentWatch.defaultNames, forKey: "agentDefaultsSeen")
         agentNames = names
         watch = AgentWatch(names: names)
     }

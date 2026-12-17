@@ -1,7 +1,11 @@
 import Darwin
 
 struct AgentWatch {
-    static let defaultNames = ["claude", "codex", "opencode", "pi", "aider", "gemini", "cursor-agent", "amp", "goose", "crush", "qwen", "droid"]
+    static let defaultNames = ["claude", "codex", "antigravity", "opencode", "pi", "aider", "gemini", "cursor-agent", "amp", "goose", "crush", "qwen", "droid"]
+    static let aliases = [
+        "language_server_macos_arm": "antigravity", "language_server_macos_x64": "antigravity",
+        "language_server": "antigravity", "agy": "antigravity",
+    ]
     static let busyCPU = 0.02
 
     var names: Set<String>
@@ -83,6 +87,7 @@ struct AgentWatch {
         guard let first = args.first else { return nil }
         let base = { (s: String) in String(s.split(separator: "/").last ?? "") }
         if names.contains(base(first)) { return base(first) }
+        if let alias = aliases[base(first)], names.contains(alias) { return alias }
         if interpreters.contains(base(first)) || base(first).hasPrefix("python"), args.count > 1 {
             let script = args[1]
             if names.contains(base(script)) { return base(script) }

@@ -133,10 +133,39 @@ private struct AgentsTab: View {
 
     static let codexNotify = #"notify = ["caffeina", "release", "codex"]"#
 
+    static let antigravityHooks = #"""
+    {
+      "caffeina": {
+        "PreInvocation": [{ "type": "command", "command": "/Applications/Caffeina.app/Contents/MacOS/Caffeina hold antigravity" }],
+        "Stop": [{ "type": "command", "command": "/Applications/Caffeina.app/Contents/MacOS/Caffeina release antigravity; echo '{"decision":"stop"}'" }]
+      }
+    }
+    """#
+
+    static let opencodePlugin = """
+    export const Caffeina = async ({ $ }) => ({
+      event: async ({ event }) => {
+        if (event.type === "session.status" && event.properties.status.type === "busy") await $`caffeina hold opencode`.quiet().nothrow()
+        if (event.type === "session.idle") await $`caffeina release opencode`.quiet().nothrow()
+      },
+      "tool.execute.before": async () => { await $`caffeina hold opencode`.quiet().nothrow() },
+    })
+    """
+
+    static let piExtension = """
+    import { execFile } from "node:child_process"
+    const run = (cmd) => { execFile("caffeina", [cmd, "pi"], () => {}) }
+    export default function (pi) {
+      pi.on("agent_start", () => { run("hold") })
+      pi.on("tool_call", () => { run("hold") })
+      pi.on("agent_settled", () => { run("release") })
+    }
+    """
+
     var body: some View {
         Form {
             Section {
-                TextField("Process names", text: $names, prompt: Text("claude, codex, opencode"))
+                TextField("Process names", text: $names, prompt: Text("claude, codex, antigravity, opencode, pi"))
                     .onSubmit(commit)
                     .onAppear { names = c.agentNames.joined(separator: ", ") }
                     .onDisappear(perform: commit)
@@ -149,6 +178,9 @@ private struct AgentsTab: View {
             Section {
                 Snippet(title: "Claude Code · ~/.claude/settings.json", code: Self.claudeHooks)
                 Snippet(title: "Codex · ~/.codex/config.toml", code: Self.codexNotify)
+                Snippet(title: "Antigravity · ~/.gemini/config/hooks.json", code: Self.antigravityHooks)
+                Snippet(title: "opencode · ~/.config/opencode/plugins/caffeina.js", code: Self.opencodePlugin)
+                Snippet(title: "pi · ~/.pi/agent/extensions/caffeina.js", code: Self.piExtension)
             } header: {
                 Text("Hooks for exact timing")
             } footer: {
@@ -157,7 +189,7 @@ private struct AgentsTab: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: 470)
+        .frame(height: 560)
     }
 
     private func commit() {
