@@ -21,7 +21,7 @@ enum Reason: Equatable {
 @MainActor @Observable
 final class Caffeine {
     static let shared = Caffeine()
-    static let agentGrace: TimeInterval = 120
+    static let graceOptions = [1, 2, 5, 10, 15]
     static let presets = [15, 30, 60, 120, 240]
 
     private(set) var session: Session = .off
@@ -38,6 +38,9 @@ final class Caffeine {
     var showCountdown: Bool { didSet { save() } }
     var hotkeyEnabled: Bool { didSet { save(); Hotkey.shared.isEnabled = hotkeyEnabled } }
     var agentNames: [String] { didSet { save(); watch.names = Set(agentNames) } }
+    var agentGraceMinutes: Int { didSet { save() } }
+    var checkForUpdates: Bool { didSet { save(); Updater.shared.schedule(checkForUpdates) } }
+    var agentGrace: TimeInterval { TimeInterval(agentGraceMinutes * 60) }
     var launchAtLogin = SMAppService.mainApp.status == .enabled {
         didSet {
             guard launchAtLogin != (SMAppService.mainApp.status == .enabled) else { return }
@@ -58,12 +61,15 @@ final class Caffeine {
         defaults.register(defaults: [
             "keepDisplay": true, "autoOnPower": false, "autoApps": [String](),
             "showCountdown": true, "hotkeyEnabled": true, "agentNames": AgentWatch.defaultNames,
+            "agentGraceMinutes": 2, "checkForUpdates": true,
         ])
         keepDisplay = defaults.bool(forKey: "keepDisplay")
         autoOnPower = defaults.bool(forKey: "autoOnPower")
         autoApps = defaults.stringArray(forKey: "autoApps") ?? []
         showCountdown = defaults.bool(forKey: "showCountdown")
         hotkeyEnabled = defaults.bool(forKey: "hotkeyEnabled")
+        agentGraceMinutes = defaults.integer(forKey: "agentGraceMinutes")
+        checkForUpdates = defaults.bool(forKey: "checkForUpdates")
         let seen = Set(defaults.stringArray(forKey: "agentDefaultsSeen") ?? [])
         var names = defaults.stringArray(forKey: "agentNames") ?? AgentWatch.defaultNames
         names += AgentWatch.defaultNames.filter { !seen.contains($0) && !names.contains($0) }
@@ -82,6 +88,7 @@ final class Caffeine {
         CLI.listen()
         Hotkey.shared.onPress = { Caffeine.shared.toggle() }
         Hotkey.shared.isEnabled = hotkeyEnabled
+        Updater.shared.schedule(checkForUpdates)
         schedule()
     }
 
@@ -120,7 +127,7 @@ final class Caffeine {
 
     var agentReleaseIn: TimeInterval? {
         guard case .agents = session, busyAgents.isEmpty, holds.isEmpty else { return nil }
-        return max(0, Self.agentGrace - now.timeIntervalSince(lastAgentActivity))
+        return max(0, agentGrace - now.timeIntervalSince(lastAgentActivity))
     }
 
     func untilAgentsFinish() {
@@ -176,7 +183,7 @@ final class Caffeine {
             runningAgents = s.running
             busyAgents = s.busy
             if !busyAgents.isEmpty || !holds.isEmpty { lastAgentActivity = now }
-            if now.timeIntervalSince(lastAgentActivity) > Self.agentGrace {
+            if now.timeIntervalSince(lastAgentActivity) > agentGrace {
                 session = .off
                 busyAgents = []
                 notifyAgentsDone()
@@ -228,6 +235,8 @@ final class Caffeine {
         defaults.set(showCountdown, forKey: "showCountdown")
         defaults.set(hotkeyEnabled, forKey: "hotkeyEnabled")
         defaults.set(agentNames, forKey: "agentNames")
+        defaults.set(agentGraceMinutes, forKey: "agentGraceMinutes")
+        defaults.set(checkForUpdates, forKey: "checkForUpdates")
     }
 
     var statusLine: String {

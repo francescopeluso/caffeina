@@ -17,8 +17,13 @@ enum SettingsWindow {
             w.toolbarStyle = .preference
             w.isReleasedWhenClosed = false
             w.center()
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
+                MainActor.assumeIsolated { _ = NSApp.setActivationPolicy(.accessory) }
+            }
             window = w
         }
+        NSApp.setActivationPolicy(.regular)
+        if let menu = NSApp.mainMenu, let view = menu.items.first(where: { $0.title == "View" }) { menu.removeItem(view) }
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
     }
@@ -26,6 +31,7 @@ enum SettingsWindow {
     private static func tab(_ label: String, _ symbol: String, _ view: some View) -> NSTabViewItem {
         let host = NSHostingController(rootView: view.environment(Caffeine.shared).frame(width: 520))
         host.sizingOptions = .preferredContentSize
+        host.title = label
         let item = NSTabViewItem(viewController: host)
         item.label = label
         item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
@@ -42,12 +48,18 @@ private struct GeneralTab: View {
             Toggle("Open at login", isOn: $c.launchAtLogin)
             Toggle("Keep display on, not just the system", isOn: $c.keepDisplay)
             Toggle("Show time left in the menu bar", isOn: $c.showCountdown)
+            LabeledContent("Updates") {
+                HStack {
+                    Toggle("Check automatically", isOn: $c.checkForUpdates)
+                    Button("Check Now") { Updater.shared.check(manual: true) }
+                }
+            }
             LabeledContent("Toggle shortcut") {
                 Toggle(Hotkey.label, isOn: $c.hotkeyEnabled)
             }
         }
         .formStyle(.grouped)
-        .frame(height: 230)
+        .frame(height: 270)
     }
 }
 
@@ -163,16 +175,22 @@ private struct AgentsTab: View {
     """
 
     var body: some View {
+        @Bindable var c = c
         Form {
             Section {
                 TextField("Process names", text: $names, prompt: Text("claude, codex, antigravity, opencode, pi"))
                     .onSubmit(commit)
                     .onAppear { names = c.agentNames.joined(separator: ", ") }
                     .onDisappear(perform: commit)
+                Picker("Let the Mac sleep after", selection: $c.agentGraceMinutes) {
+                    ForEach(Caffeine.graceOptions, id: \.self) { m in
+                        Text(m == 1 ? "1 minute of quiet" : "\(m) minutes of quiet").tag(m)
+                    }
+                }
             } header: {
                 Text("Watched agents")
             } footer: {
-                Text("“Until agents finish” stays awake while any of these, or anything they launched, is using the CPU, and lets go two minutes after they all go quiet.")
+                Text("“Until agents finish” stays awake while any of these, or anything they launched, is using the CPU, and lets go once they have all been quiet for the time above. A long wait on the model uses almost no CPU: use hooks if your agents think for longer than that.")
                     .foregroundStyle(.secondary)
             }
             Section {
@@ -189,7 +207,7 @@ private struct AgentsTab: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: 560)
+        .frame(height: 600)
     }
 
     private func commit() {
