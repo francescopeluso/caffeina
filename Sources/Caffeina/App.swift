@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UserNotifications
 
 @main
 @MainActor
@@ -9,12 +10,14 @@ enum Main {
         if let first = args.first, !first.hasPrefix("-") {
             exit(CLI.main(args))
         }
+        UserDefaults.standard.register(defaults: ["NSFullScreenMenuItemEverywhere": false])
         CaffeinaApp.main()
     }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        UNUserNotificationCenter.current().delegate = self
         Caffeine.shared.start()
         IconAnimator.shared.start()
     }
@@ -22,6 +25,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         SettingsWindow.show()
         return false
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard let link = response.notification.request.content.userInfo["url"] as? String, let url = URL(string: link) else { return }
+        await MainActor.run { _ = NSWorkspace.shared.open(url) }
     }
 }
 
@@ -35,6 +47,21 @@ struct CaffeinaApp: App {
             StatusLabel(caffeine: .shared, icon: .shared)
         }
         .menuBarExtraStyle(.window)
+        .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About Caffeina") { About.show() }
+                Button("Check for Updates…") { Updater.shared.check(manual: true) }
+            }
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { SettingsWindow.show() }.keyboardShortcut(",")
+            }
+            CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .toolbar) {}
+            CommandGroup(replacing: .sidebar) {}
+            CommandGroup(replacing: .help) {
+                Button("Caffeina on GitHub") { NSWorkspace.shared.open(About.repo) }
+            }
+        }
     }
 }
 
@@ -123,5 +150,24 @@ enum Format {
     static func preset(_ minutes: Int) -> String {
         Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide))
             .capitalized
+    }
+}
+
+@MainActor
+enum About {
+    static let repo = URL(string: "https://github.com/francescopeluso/caffeina")!
+
+    static func show() {
+        let center = NSMutableParagraphStyle()
+        center.alignment = .center
+        let font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+        let credits = NSMutableAttributedString(string: "Keeps your Mac awake until your coding agents finish.\n", attributes: [
+            .font: font, .foregroundColor: NSColor.secondaryLabelColor, .paragraphStyle: center,
+        ])
+        credits.append(NSAttributedString(string: "github.com/francescopeluso/caffeina", attributes: [
+            .font: font, .link: repo, .paragraphStyle: center,
+        ]))
+        NSApp.activate()
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits, .applicationVersion: Updater.shared.current ?? "dev", .version: ""])
     }
 }

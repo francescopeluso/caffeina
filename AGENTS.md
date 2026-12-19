@@ -22,7 +22,8 @@ Native macOS menu bar app (Swift 6.2, SwiftUI `MenuBarExtra` window with macOS 2
 | `CLI.swift` | command parsing on both sides; distributed notifications `app.caffeina.Caffeina.command` / `.reply` |
 | `Hotkey.swift` | Carbon global hotkey ⌃⌥⌘C |
 | `Bean.swift` | the bean template image for the status item, drawn at any fill level |
-| `SettingsView.swift` | `SettingsWindow`: native preferences window (toolbar tabs) hosting SwiftUI grouped forms |
+| `SettingsView.swift` | `SettingsWindow`: native preferences window (toolbar tabs) hosting SwiftUI grouped forms. While it is open the app switches to `.regular` so the main menu (About, Check for Updates…, Settings…) shows, and back to `.accessory` on close |
+| `Updater.swift` | GitHub latest-release check: daily when enabled (notification once per version, click opens the release), on demand from the app menu or Settings (alert) |
 | `assets/Caffeina.icon` | Icon Composer icon (Liquid Glass): white fill (dark specialization), bean group = two glass halves with individual lighting, top group = blurred rainbow rim on the inner border. Compiled by `actool` in `scripts/build.sh` |
 | `scripts/make-icon.swift` | regenerates the icon layers (`bean-left.png`, `bean-right.png`, `rim.png`); the Icon Composer canvas is the whole tile |
 
@@ -30,7 +31,7 @@ Native macOS menu bar app (Swift 6.2, SwiftUI `MenuBarExtra` window with macOS 2
 
 - Awake state is derived, never stored: `reason != nil` ⇒ assertion held. Every state change goes through `Caffeine.set`/`hold`/`release` and ends in `apply()`.
 - Precedence of reasons: manual session, CLI holds, app rule, power adapter.
-- Never keep the Mac awake longer than asked: holds have a TTL, agent mode ends after `agentGrace` of quiet.
+- Never keep the Mac awake longer than asked: holds have a TTL, agent mode ends after `agentGraceMinutes` of quiet (user setting, 2 by default).
 - The CLI must never execute a command twice: it retries posting, so the app de-duplicates by request id.
 - `hold` and `release` print nothing on success; they run inside agent hooks whose stdout can land in the agent's context.
 - No third-party packages, no `caffeinate` subprocess, no code comments unless the code is genuinely non-obvious.

@@ -19,9 +19,10 @@ Caffeina replaces `caffeinate -di` with one click. Keep the display on indefinit
 
 - **Toggle** from the menu bar or anywhere with **⌃⌥⌘C**
 - **Timers:** 15m, 30m, 1h, 2h, 4h, plus +15
-- **Until agents finish:** watches coding agents and lets your Mac sleep two minutes after they go quiet
+- **Until agents finish:** watches coding agents and lets your Mac sleep once they go quiet (2 minutes by default, configurable)
 - **Automation:** stay awake on the power adapter or while chosen apps are open
 - **`caffeina` command** for scripts and agent hooks
+- **Update notifications** when a new release is out on GitHub, or **Check for Updates…** from the app menu
 
 ## Supported agents
 
@@ -42,7 +43,7 @@ Process watch works with no setup. Hooks give exact start and stop timing, see [
 | --- | --- | --- |
 | `caffeinate -di` in a terminal | Ties up a terminal tab, shows no state, and stays on until you remember to kill it. | One click in the menu bar, state always visible, ends on its own. Same power assertions, and a `caffeina` command when you still want the shell. |
 | Changing Energy settings | A global change you have to undo by hand. Until you do, your Mac never sleeps. | Temporary by design: timers, agent mode and holds all expire, and your settings are never touched. |
-| Other keep-awake apps | Timers and "while an app is running" triggers keep the Mac up while your agent sits idle at a prompt. | Watches whether coding agents are actually working (CPU across their process tree, or exact hooks) and lets go two minutes after they stop. |
+| Other keep-awake apps | Timers and "while an app is running" triggers keep the Mac up while your agent sits idle at a prompt. | Watches whether coding agents are actually working (CPU across their process tree, or exact hooks) and lets go once they stop. |
 
 Native Swift, no dependencies, Liquid Glass on macOS 26, open source.
 
