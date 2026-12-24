@@ -35,11 +35,33 @@ struct Iridescence<S: Shape>: View {
     }
 }
 
+private struct WindowProbe: NSViewRepresentable {
+    let onWindow: (NSWindow?) -> Void
+
+    final class Probe: NSView {
+        var onWindow: (NSWindow?) -> Void = { _ in }
+        override func viewDidMoveToWindow() {
+            let w = window
+            DispatchQueue.main.async { [onWindow] in onWindow(w) }
+        }
+    }
+
+    func makeNSView(context: Context) -> Probe {
+        let v = Probe()
+        v.onWindow = onWindow
+        return v
+    }
+
+    func updateNSView(_ nsView: Probe, context: Context) {}
+}
+
 struct PanelView: View {
     @Environment(Caffeine.self) private var c
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var glass
     @State private var spin = 0.0
+    @State private var window: NSWindow?
+    @State private var visible = false
 
     var body: some View {
         GlassEffectContainer(spacing: 2) {
@@ -54,12 +76,20 @@ struct PanelView: View {
         .padding(14)
         .frame(width: 328)
         .overlay {
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: !c.isAwake || reduceMotion)) { tl in
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: !visible || !c.isAwake || reduceMotion)) { tl in
                 Iridescence(shape: RoundedRectangle(cornerRadius: 22, style: .continuous), width: 2, glow: 6,
                             angle: .degrees(spin + (reduceMotion ? 0 : (tl.date.timeIntervalSinceReferenceDate * 18).truncatingRemainder(dividingBy: 360))))
                     .opacity(c.isAwake ? 0.45 : 0)
             }
             .ignoresSafeArea()
+        }
+        .background(WindowProbe { w in
+            window = w
+            visible = w?.occlusionState.contains(.visible) ?? false
+        })
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)) { n in
+            guard let w = n.object as? NSWindow, w === window else { return }
+            visible = w.occlusionState.contains(.visible)
         }
         .animation(.spring(duration: 0.5, bounce: 0.22), value: c.session)
         .animation(.easeInOut(duration: 0.6), value: c.isAwake)
